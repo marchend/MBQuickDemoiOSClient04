@@ -25,6 +25,9 @@ provider. Full spec: `docs/bootstrap.md`.
 or manually: `brew install xcodegen && xcodegen generate`, then open
 `MBQuickDemoiOSClient.xcodeproj` in Xcode and Run (⌘R).
 
+Base URL is read from config, not a source literal — see README →
+"Configuring the base URL" to point the app at a different host.
+
 ## Run tests
 
 Xcode: Product → Test (⌘U), or:
@@ -37,18 +40,22 @@ xcodebuild test -project MBQuickDemoiOSClient.xcodeproj \
 ## Directory structure
 
 ```
-project.yml                 # XcodeGen project spec
-setup.sh                    # one-shot materialise + open in Xcode
+project.yml                 # XcodeGen project spec (info:/configFiles: wired to Config/)
+setup.sh                    # materialise + API_BASE_URL override + open in Xcode
+Config/
+  Info.plist                 $(API_BASE_URL) key, localhost ATS exception, portrait-only
+  Secrets.example.xcconfig    committed default API_BASE_URL; #include?s local override
+  Secrets.local.xcconfig      gitignored — real/override API_BASE_URL (not committed)
 Sources/
-  App/                       MBQuickDemoApp.swift, ContentView.swift  (implemented in this PR)
+  App/                       AcmeBankApp.swift, ContentView.swift  (implemented in this PR)
   Resources/Assets.xcassets  app icon stub                            (implemented in this PR)
   MBQuickDemoiOSClient.entitlements, PrivacyInfo.xcprivacy             (implemented in this PR)
-  DesignSystem/              Palette, AcmeHexagon, OktaMark, BrowserChromeStrip (deferred)
+  DesignSystem/              Palette.swift — 8 explicit colour tokens  (implemented in this PR)
   Networking/                BankService protocol, URLSessionBankService, Models (deferred)
   Session/                   in-memory Session (token, customerId, firstName)  (deferred)
   Features/Login/            LoginView, LoginViewModel                         (deferred)
   Features/Landing/          LandingView, LandingViewModel                     (deferred)
-Tests/                       MBQuickDemoiOSClientTests.swift (implemented in this PR)
+Tests/                       MBQuickDemoiOSClientTests.swift, PaletteTests.swift (implemented in this PR)
 ```
 
 ## Planned architecture (from docs/bootstrap.md)
@@ -63,9 +70,11 @@ Tests/                       MBQuickDemoiOSClientTests.swift (implemented in thi
   is a visual toggle only; logout discards the token client-side, no
   logout endpoint (deferred — future PR)
 - Design system: fixed Palette (navy/white/greys only, money never
-  colored), AcmeHexagon, OktaMark, BrowserChromeStrip (deferred — future PR)
-- Base URL read from configuration, never a source literal; plain-HTTP
-  localhost allowed via ATS exception (deferred — future PR)
+  colored) — 8 explicit tokens (implemented in this PR); AcmeHexagon,
+  OktaMark, BrowserChromeStrip (deferred — future PR)
+- Base URL read from configuration via `Config/*.xcconfig`, never a source
+  literal; plain-HTTP localhost allowed via a scoped ATS exception
+  (implemented in this PR)
 - Decoding: `postedDate` as date-only `yyyy-MM-dd`; money with true minus
   sign (−), explicit +/− on transaction amounts (deferred — future PR)
 - Hello-World entry point + one compile/link smoke test (implemented in this PR)
@@ -75,8 +84,7 @@ Tests/                       MBQuickDemoiOSClientTests.swift (implemented in thi
 - Login screen (Okta-styled decoration) and Landing screen
 - `BankService` networking layer against the real mock backend
 - In-memory `Session` model
-- Design system components (Palette, AcmeHexagon, OktaMark, BrowserChromeStrip)
-- Base-URL configuration plumbing, ATS plain-HTTP exception
+- AcmeHexagon, OktaMark, BrowserChromeStrip design-system components
 - Date-only / signed-money decoding and formatting
 - Logout flow, "Keep me signed in" visual toggle
 - Real-backend screenshot evidence workflow (§7/§8.4 demo gate)
