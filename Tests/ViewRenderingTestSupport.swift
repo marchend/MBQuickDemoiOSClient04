@@ -152,17 +152,45 @@ func renderBitmap(_ view: some View) -> RenderedBitmap? {
 /// than `drawHierarchy(in:afterScreenUpdates:)`: it does not depend on the
 /// window ever becoming visible on screen, which keeps the result the same
 /// on every machine instead of occasionally blank.
+///
+/// **The safe area is zeroed here**, so pixel coordinates are deterministic
+/// — (0, 0) is the top-left of the view's own bounds, the same contract
+/// `ImageRenderer` gives — but that also means this helper cannot, on its
+/// own, say anything about how a view behaves *under* a real status-bar
+/// inset. A test that needs the device's geometry must re-introduce the
+/// inset explicitly (`.safeAreaInset(edge: .top) { Color.clear.frame(...) }`),
+/// the way `LoginViewTests.test_chromeStripBar_reachesTheTopEdge_underAStatusBarInset`
+/// does; otherwise "reaches the top edge" is only true of the harness.
 @MainActor
-func renderBitmapInWindow(_ view: some View, size: CGSize) -> RenderedBitmap? {
+func renderBitmapInWindow(
+    _ view: some View,
+    size: CGSize,
+    file: StaticString = #filePath,
+    line: UInt = #line
+) -> RenderedBitmap? {
     let host = UIHostingController(rootView: view.frame(width: size.width, height: size.height))
-    // Deterministic pixel coordinates, the same contract `ImageRenderer`
-    // gives: (0, 0) is the top-left of the view's own bounds. Without this
-    // the hosted view inherits whatever safe-area insets the simulator
-    // device has, so a screen that pins content to its top edge would be
-    // sampled 47-59pt too high on one device and not another.
-    if #available(iOS 16.4, *) {
-        host.safeAreaRegions = []
+    // Without this the hosted view inherits whatever safe-area insets the
+    // simulator device has, so a screen that pins content to its top edge
+    // would be sampled 47-59pt too high on one device and not another.
+    //
+    // `safeAreaRegions` is 16.4+ while the deployment target is 16.0, so
+    // the older path fails loudly rather than silently sampling rows that
+    // are shifted by the inset — a quietly wrong pixel assertion is worse
+    // than a red one that names the cause.
+    guard #available(iOS 16.4, *) else {
+        XCTFail(
+            """
+            renderBitmapInWindow needs iOS 16.4+ to zero the hosting \
+            controller's safe area; on this simulator every pixel \
+            coordinate would be shifted by the device's safe-area inset. \
+            Run the suite on a 16.4+ simulator.
+            """,
+            file: file,
+            line: line
+        )
+        return nil
     }
+    host.safeAreaRegions = []
     host.view.frame = CGRect(origin: .zero, size: size)
     host.view.backgroundColor = .clear
 

@@ -94,9 +94,15 @@ struct EyeIconView: View {
 ///
 /// Both branches read and write the *same* `password` binding, so toggling
 /// never loses what the customer typed.
+///
+/// The reveal state arrives as a plain value plus a tap to report, rather
+/// than a `Binding` this view flips itself: the eye button therefore runs
+/// `LoginViewModel.togglePasswordVisibility()`, so the method the unit
+/// tests drive is the method a real tap reaches.
 struct PasswordInputBox: View {
     @Binding var password: String
-    @Binding var isPasswordVisible: Bool
+    let isPasswordVisible: Bool
+    let onToggleVisibility: () -> Void
 
     static let valueColor = Palette.textPrimary
     static let height: CGFloat = 48
@@ -131,7 +137,7 @@ struct PasswordInputBox: View {
             .accessibilityLabel(PasswordField.labelText)
 
             Button {
-                isPasswordVisible.toggle()
+                onToggleVisibility()
             } label: {
                 EyeIconView(size: Self.eyeSize, isSlashed: isPasswordVisible)
             }
@@ -157,7 +163,8 @@ struct PasswordInputBox: View {
 /// The `Password` field: caption + input box, in that order (brief §4.1).
 struct PasswordField: View {
     @Binding var password: String
-    @Binding var isPasswordVisible: Bool
+    let isPasswordVisible: Bool
+    let onToggleVisibility: () -> Void
 
     /// Drawn character for character (brief §4.1).
     static let labelText = "Password"
@@ -166,15 +173,27 @@ struct PasswordField: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Self.captionSpacing) {
             FieldLabel(text: Self.labelText)
-            PasswordInputBox(password: $password, isPasswordVisible: $isPasswordVisible)
+            PasswordInputBox(
+                password: $password,
+                isPasswordVisible: isPasswordVisible,
+                onToggleVisibility: onToggleVisibility
+            )
         }
     }
 }
 
 #Preview {
     VStack(spacing: 24) {
-        PasswordField(password: .constant("sw0rdfish"), isPasswordVisible: .constant(false))
-        PasswordField(password: .constant("sw0rdfish"), isPasswordVisible: .constant(true))
+        PasswordField(
+            password: .constant("sw0rdfish"),
+            isPasswordVisible: false,
+            onToggleVisibility: {}
+        )
+        PasswordField(
+            password: .constant("sw0rdfish"),
+            isPasswordVisible: true,
+            onToggleVisibility: {}
+        )
     }
     .padding(24)
     .background(Palette.background)

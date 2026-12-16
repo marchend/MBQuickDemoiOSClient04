@@ -1,6 +1,6 @@
 {
   "name": "login-screen",
-  "demonstrates": "The Login screen the app launches into: the drawn browser-chrome strip (padlock, acmebank.okta.com, the okta mark), the navy Acme hexagon, the Acme Bank / Sign in to your account headings, the username field with its grey #8A8F98 placeholder, the masked password field with its eye toggle, the dimmed-and-inert Sign in button, the square Keep me signed in checkbox toggling on tap, and the Secured by okta footer pinned to the bottom.",
+  "demonstrates": "The Login screen the app launches into, with the whole form in a single frame (it compresses to fit rather than scrolling): the drawn browser-chrome strip running to the top edge (padlock, acmebank.okta.com, the okta mark), the navy Acme hexagon, the Acme Bank / Sign in to your account headings, the username field with its grey #8A8F98 placeholder, the masked password field with its eye toggle, the square Keep me signed in checkbox toggling on tap and back again, the dimmed-and-inert Sign in button, and the Secured by okta footer pinned to the bottom.",
   "stories": ["MBQDM04-8", "MBQDM04-21"],
   "steps": [
     {
@@ -16,12 +16,21 @@
     },
     {
       "action": "navigate",
-      "target": "the small square checkbox immediately to the left of the text 'Keep me signed in', below the password field",
-      "expect": "the same Acme Bank login screen, with the square Keep me signed in checkbox now filled navy and carrying a white tick instead of being an empty white square"
+      "target": "the small square checkbox immediately to the left of the text 'Keep me signed in', which sits between the Password field and the dimmed 'Sign in' button and is on screen at launch without scrolling",
+      "expect": "the same Acme Bank login screen with every part of the form still in frame at once - the Username box, the Password box, the 'Keep me signed in' row and the dimmed 'Sign in' button above the 'Secured by okta' bar - and the square checkbox now filled navy and carrying a white tick instead of being an empty white square"
     },
     {
       "action": "screenshot",
       "label": "keep-me-signed-in-checked"
+    },
+    {
+      "action": "navigate",
+      "target": "the same square checkbox to the left of 'Keep me signed in', now filled navy with a white tick",
+      "expect": "the checkbox back to an empty white square with a grey border, proving the tap toggles it in both directions; the rest of the screen is unchanged and the 'Sign in' button is still dimmed because both fields are still empty"
+    },
+    {
+      "action": "screenshot",
+      "label": "keep-me-signed-in-unchecked-again"
     }
   ]
 }

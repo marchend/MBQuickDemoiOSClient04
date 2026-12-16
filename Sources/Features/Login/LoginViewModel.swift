@@ -47,10 +47,18 @@ final class LoginViewModel: ObservableObject {
         username.isEmpty != password.isEmpty
     }
 
+    /// The eye button's action. `PasswordInputBox` reports its tap here
+    /// (`onToggleVisibility`) rather than flipping a `Binding` in place,
+    /// so this method is on the path a real tap takes — which is what
+    /// makes `test_togglePasswordVisibility_flipsAndFlipsBack_preservingTheTypedValue`
+    /// cover the control rather than a parallel path nothing calls.
     func togglePasswordVisibility() {
         isPasswordVisible.toggle()
     }
 
+    /// The checkbox's action. `KeepSignedInCheckbox` reports its tap here
+    /// (`onToggle`) for the same reason: one path, exercised by both the
+    /// screen and `test_keepSignedIn_startsOff_andTogglesOnEachTap`.
     func toggleKeepSignedIn() {
         isKeepSignedIn.toggle()
     }

@@ -111,6 +111,96 @@ final class LoginViewTests: XCTestCase {
         )
     }
 
+    /// The same claim, under the geometry the device actually has.
+    ///
+    /// `renderBitmapInWindow` zeroes the hosting controller's safe area for
+    /// deterministic coordinates, which is precisely the thing that decides
+    /// this answer — so the test above passes on a screen the device never
+    /// shows. Here a 59pt top inset (an iPhone status bar) is handed back
+    /// to the view explicitly: the chrome bar must still paint row 0, which
+    /// it can only do by ignoring the top safe area the way a browser's
+    /// address bar does. Without that, the page background shows above the
+    /// white bar — the ~62pt grey band the screenshot evidence caught.
+    func test_chromeStripBar_reachesTheTopEdge_underAStatusBarInset() {
+        guard let bitmap = renderBitmapInWindow(
+            screenUnderStatusBarInset(59),
+            size: screenSize
+        ) else {
+            return XCTFail("could not render LoginView in a window")
+        }
+
+        let surfaceStart = firstRow(matching: Palette.surface, atX: 2, in: bitmap)
+        assertPixel(
+            bitmap.sample(atX: 2, y: 2),
+            matches: Palette.surface,
+            "chrome bar must run behind the status bar — first surface row at x=2: \(String(describing: surfaceStart))"
+        )
+    }
+
+    // MARK: - The whole form is on screen (AC 3 / §8.5)
+
+    /// The screenshot evidence for this screen came back from a ~610pt
+    /// window, where the footer inset landed directly under the `Password`
+    /// caption: the password box, the checkbox and `Sign in` were all below
+    /// the fold, and a dimmed button nobody can see cannot read as inert.
+    ///
+    /// So: rendered at that height, with both fields filled so the button
+    /// is full-strength navy, the *entire* button must be in frame. x=30 is
+    /// inside the full-width button (24pt inset) and clear of the centred
+    /// hexagon and headings, so navy in that column is the button itself.
+    func test_wholeForm_fitsAShortWindow_withoutScrolling() {
+        let shortSize = CGSize(width: screenWidth, height: 610)
+        guard let bitmap = renderBitmapInWindow(
+            screen(username: "bankuser", password: "demo1234", size: shortSize),
+            size: shortSize
+        ) else {
+            return XCTFail("could not render LoginView in a window")
+        }
+
+        guard let buttonTop = firstRow(matching: Palette.navy, atX: 30, in: bitmap) else {
+            return XCTFail(
+                "the Sign in button is not on screen at \(Int(shortSize.height))pt — the form is cut off"
+            )
+        }
+
+        // `buttonTop` is the first row where x=30 falls *inside* the 10pt
+        // corner arc, a couple of points below the button's true top edge,
+        // so the near-bottom sample is taken 10pt short of a full height
+        // rather than 2pt: still the bottom fifth of the button, and still
+        // zero if the button were clipped by the window or the footer.
+        assertPixel(
+            bitmap.sample(atX: 30, y: buttonTop + Int(SignInButtonStyle.height) - 10),
+            matches: SignInButtonStyle.enabledBackground,
+            "the whole Sign in button must be in frame at \(Int(shortSize.height))pt — its top row is \(buttonTop)"
+        )
+    }
+
+    /// And it clears the pinned footer rather than sliding under it: the
+    /// page background is still visible between the button and the
+    /// `Secured by okta` bar, which is what "nothing is cut off" means
+    /// once the footer occupies the bottom inset.
+    func test_shortWindow_keepsTheSignInButtonClearOfThePinnedFooter() {
+        let shortSize = CGSize(width: screenWidth, height: 610)
+        guard let bitmap = renderBitmapInWindow(
+            screen(username: "bankuser", password: "demo1234", size: shortSize),
+            size: shortSize
+        ) else {
+            return XCTFail("could not render LoginView in a window")
+        }
+
+        guard let buttonTop = firstRow(matching: Palette.navy, atX: 30, in: bitmap) else {
+            return XCTFail("the Sign in button is not on screen at \(Int(shortSize.height))pt")
+        }
+
+        let belowButton = buttonTop + Int(SignInButtonStyle.height) + 6
+        XCTAssertLessThan(belowButton, bitmap.height, "the button runs off the bottom of the window")
+        assertPixel(
+            bitmap.sample(atX: 30, y: belowButton),
+            matches: Palette.background,
+            "the page must still show between the Sign in button and the footer"
+        )
+    }
+
     // MARK: - The hint actually appears (AC 4 / AC 5)
 
     /// With one field filled the hint is drawn in `textSecondary`, so the
@@ -182,11 +272,27 @@ final class LoginViewTests: XCTestCase {
 
     // MARK: - Fixtures
 
-    private func screen(username: String = "", password: String = "") -> some View {
+    private func screen(
+        username: String = "",
+        password: String = "",
+        size: CGSize? = nil
+    ) -> some View {
         let model = LoginViewModel()
         model.username = username
         model.password = password
+        let target = size ?? screenSize
         return LoginView(viewModel: model)
+            .frame(width: target.width, height: target.height)
+    }
+
+    /// The screen handed a top safe-area inset of `inset` points, the way a
+    /// device's status bar hands it one. Applied *inside* the fixed frame,
+    /// so the rendered bitmap is still exactly `screenSize`.
+    private func screenUnderStatusBarInset(_ inset: CGFloat) -> some View {
+        LoginView(viewModel: LoginViewModel())
+            .safeAreaInset(edge: .top, spacing: 0) {
+                Color.clear.frame(height: inset)
+            }
             .frame(width: screenWidth, height: screenHeight)
     }
 }

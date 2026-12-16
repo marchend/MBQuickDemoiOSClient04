@@ -56,8 +56,13 @@ struct CheckboxBox: View {
 /// Visual state only: nothing here persists anything. The session is held
 /// in memory for the process lifetime and does not survive a relaunch
 /// (docs/bootstrap.md §10 Q1, confirmed with Acme Bank).
+/// Takes the state to draw plus the tap to report, rather than a `Binding`
+/// it flips itself: the tap therefore runs
+/// `LoginViewModel.toggleKeepSignedIn()`, so the method the unit tests
+/// drive is the method a real tap reaches.
 struct KeepSignedInCheckbox: View {
-    @Binding var isOn: Bool
+    let isOn: Bool
+    let onToggle: () -> Void
 
     /// Drawn character for character (brief §4.1).
     static let labelText = "Keep me signed in"
@@ -67,7 +72,7 @@ struct KeepSignedInCheckbox: View {
 
     var body: some View {
         Button {
-            isOn.toggle()
+            onToggle()
         } label: {
             HStack(spacing: Self.spacing) {
                 CheckboxBox(isOn: isOn)
@@ -87,8 +92,8 @@ struct KeepSignedInCheckbox: View {
 
 #Preview {
     VStack(alignment: .leading, spacing: 16) {
-        KeepSignedInCheckbox(isOn: .constant(false))
-        KeepSignedInCheckbox(isOn: .constant(true))
+        KeepSignedInCheckbox(isOn: false, onToggle: {})
+        KeepSignedInCheckbox(isOn: true, onToggle: {})
     }
     .padding(24)
     .background(Palette.background)
