@@ -69,23 +69,33 @@ final class OktaMarkViewTests: XCTestCase {
 
     // MARK: - Palette tokens
 
-    func test_centerColor_isNavyToken() {
-        assertColorsEqual(OktaMarkView.centerColor, Palette.navy)
+    // Previously these compared each constant to the token it is defined
+    // from (`centerColor` *is* `Palette.navy`), which could never fail.
+    // Pin the hex instead, then prove `body` actually uses them.
+
+    func test_centerColor_isTheNavyHex() {
+        assertColorMatchesHex(OktaMarkView.centerColor, hexRed: 0x16, hexGreen: 0x22, hexBlue: 0x3C)
     }
 
-    func test_petalColor_isTextSecondaryToken() {
-        assertColorsEqual(OktaMarkView.petalColor, Palette.textSecondary)
+    func test_petalColor_isTheTextSecondaryHex() {
+        assertColorMatchesHex(OktaMarkView.petalColor, hexRed: 0x6B, hexGreen: 0x72, hexBlue: 0x80)
     }
 
-    private func assertColorsEqual(_ lhs: Color, _ rhs: Color, file: StaticString = #filePath, line: UInt = #line) {
-        var lRed: CGFloat = 0, lGreen: CGFloat = 0, lBlue: CGFloat = 0, lAlpha: CGFloat = 0
-        var rRed: CGFloat = 0, rGreen: CGFloat = 0, rBlue: CGFloat = 0, rAlpha: CGFloat = 0
-        UIColor(lhs).getRed(&lRed, green: &lGreen, blue: &lBlue, alpha: &lAlpha)
-        UIColor(rhs).getRed(&rRed, green: &rGreen, blue: &rBlue, alpha: &rAlpha)
+    // MARK: - Rendered body
 
-        let accuracy: CGFloat = 0.01
-        XCTAssertEqual(lRed, rRed, accuracy: accuracy, "red", file: file, line: line)
-        XCTAssertEqual(lGreen, rGreen, accuracy: accuracy, "green", file: file, line: line)
-        XCTAssertEqual(lBlue, rBlue, accuracy: accuracy, "blue", file: file, line: line)
+    @MainActor
+    func test_renderedBody_drawsCenterDotInNavy_andPetalsInTextSecondary() {
+        guard let bitmap = renderBitmap(OktaMarkView(size: footerSize)) else {
+            return XCTFail("ImageRenderer produced no image for OktaMarkView")
+        }
+
+        // Center dot: radius ≈ 0.42 × 24pt about the middle of a 48pt box.
+        let center = bitmap.sample(atX: Int(footerSize / 2), y: Int(footerSize / 2))
+        assertPixel(center, matches: OktaMarkView.centerColor, "center dot")
+
+        // Topmost petal: centered 0.78 × 24 ≈ 18.7pt above the middle,
+        // radius ≈ 3.8pt, so (24, 5) sits well inside it.
+        let topPetal = bitmap.sample(atX: Int(footerSize / 2), y: 5)
+        assertPixel(topPetal, matches: OktaMarkView.petalColor, "top petal")
     }
 }

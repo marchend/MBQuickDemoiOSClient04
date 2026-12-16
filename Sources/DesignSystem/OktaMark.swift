@@ -20,9 +20,19 @@ struct OktaMarkCenterShape: Shape {
 }
 
 /// The eight small circles ("petals") surrounding the center dot, evenly
-/// spaced around the ring — the drawn stand-in for the Okta glyph's
-/// sun/flower silhouette. Vector-only: eight `addEllipse` calls, no
-/// bitmap, no SF Symbol.
+/// spaced around the ring.
+///
+/// **Approximation — no reference supplied.** Nothing in the ticket or
+/// docs/bootstrap.md specifies this mark's geometry; both say only "the
+/// Okta mark" / "the Okta glyph drawn as a vector shape", and no design
+/// asset, SVG or §4.1 figure was provided. The dot-ringed-by-petals
+/// silhouette below is therefore this component's own interpretation of a
+/// recognisable identity-badge shape, **not** a traced reproduction of the
+/// real Okta logo (which is a circular ring, not a sunburst). If a
+/// reference ever lands, replace the geometry here — and update
+/// `OktaMarkViewTests.assertEightPetals`, which pins the petal count at 8.
+///
+/// Vector-only regardless: eight `addEllipse` calls, no bitmap, no SF Symbol.
 struct OktaMarkPetalsShape: Shape {
     private static let petalCount = 8
 
@@ -50,10 +60,14 @@ struct OktaMarkPetalsShape: Shape {
     }
 }
 
-/// The Okta glyph, drawn entirely as vector `Path` geometry (a center dot
-/// ringed by eight petals) — never an image, never an `okta-swift`/SDK
-/// asset. `size`-parameterized so one implementation serves both the
-/// browser-chrome strip's small mark and a later Login footer's mark.
+/// A drawn stand-in for the Okta mark: a center dot ringed by eight
+/// petals, entirely vector `Path` geometry — never an image, never an
+/// `okta-swift`/SDK asset. `size`-parameterized so one implementation
+/// serves both the browser-chrome strip's small mark and a later Login
+/// footer's mark.
+///
+/// The silhouette is an approximation with no supplied design reference —
+/// see `OktaMarkPetalsShape` before changing or relying on it.
 ///
 /// This is purely a drawn decoration: per docs/bootstrap.md "The one
 /// thing to get right before writing any code", every appearance of

@@ -4,9 +4,10 @@ import UIKit
 @testable import MBQuickDemoiOSClient
 
 /// Verifies the hexagon mark's geometry (six vertices, at both the Login
-/// size and the smaller Landing brand-bar size) and that its colors
-/// resolve to the project's named `Palette` tokens rather than any raw
-/// literal.
+/// size and the smaller Landing brand-bar size) and that the colors it
+/// actually *renders* are the project's named `Palette` tokens rather than
+/// any raw literal — the constants are pinned to explicit hex, and the
+/// rendered bitmap is sampled so `body` cannot drift away from them.
 final class AcmeHexagonViewTests: XCTestCase {
     private let loginSize: CGFloat = 96
     private let brandBarSize: CGFloat = 32
@@ -54,23 +55,49 @@ final class AcmeHexagonViewTests: XCTestCase {
 
     // MARK: - Palette tokens
 
-    func test_fillColor_isNavyToken() {
-        assertColorsEqual(AcmeHexagonView.fillColor, Palette.navy)
+    // `assertColorsEqual(AcmeHexagonView.fillColor, Palette.navy)` was a
+    // tautology — `fillColor` is *defined* as `Palette.navy`, so it compared
+    // the token to itself and could never fail. These pin the expected hex
+    // instead (so repointing a constant at another token fails), and the
+    // rendered-body tests below tie `body` to the constants.
+
+    func test_fillColor_isTheNavyHex() {
+        assertColorMatchesHex(AcmeHexagonView.fillColor, hexRed: 0x16, hexGreen: 0x22, hexBlue: 0x3C)
     }
 
-    func test_glyphColor_isSurfaceToken() {
-        assertColorsEqual(AcmeHexagonView.glyphColor, Palette.surface)
+    func test_glyphColor_isTheSurfaceHex() {
+        assertColorMatchesHex(AcmeHexagonView.glyphColor, hexRed: 0xFF, hexGreen: 0xFF, hexBlue: 0xFF)
     }
 
-    private func assertColorsEqual(_ lhs: Color, _ rhs: Color, file: StaticString = #filePath, line: UInt = #line) {
-        var lRed: CGFloat = 0, lGreen: CGFloat = 0, lBlue: CGFloat = 0, lAlpha: CGFloat = 0
-        var rRed: CGFloat = 0, rGreen: CGFloat = 0, rBlue: CGFloat = 0, rAlpha: CGFloat = 0
-        UIColor(lhs).getRed(&lRed, green: &lGreen, blue: &lBlue, alpha: &lAlpha)
-        UIColor(rhs).getRed(&rRed, green: &rGreen, blue: &rBlue, alpha: &rAlpha)
+    // MARK: - Rendered body
 
-        let accuracy: CGFloat = 0.01
-        XCTAssertEqual(lRed, rRed, accuracy: accuracy, "red", file: file, line: line)
-        XCTAssertEqual(lGreen, rGreen, accuracy: accuracy, "green", file: file, line: line)
-        XCTAssertEqual(lBlue, rBlue, accuracy: accuracy, "blue", file: file, line: line)
+    /// Fails if `body` stops filling with `fillColor` (e.g. someone writes
+    /// `.fill(Color.red)`) — the gap the constant-only assertions left open.
+    @MainActor
+    func test_renderedBody_fillsTheHexagonWithTheNavyToken() {
+        guard let bitmap = renderBitmap(AcmeHexagonView(size: loginSize)) else {
+            return XCTFail("ImageRenderer produced no image for AcmeHexagonView")
+        }
+
+        // At y = 16 the pointy-top hexagon spans x ≈ 23...73 of a 96pt
+        // bounding box, and the centered "A" glyph does not reach that high,
+        // so this pixel is pure fill.
+        let pixel = bitmap.sample(atX: Int(loginSize / 2), y: 16)
+        assertPixel(pixel, matches: AcmeHexagonView.fillColor, "hexagon fill")
+    }
+
+    /// Fails if `body` stops drawing the glyph in `glyphColor`.
+    @MainActor
+    func test_renderedBody_drawsTheGlyphInTheSurfaceToken() {
+        guard let bitmap = renderBitmap(AcmeHexagonView(size: loginSize)) else {
+            return XCTFail("ImageRenderer produced no image for AcmeHexagonView")
+        }
+
+        let glyphPixels = bitmap.opaquePixelCount(matching: AcmeHexagonView.glyphColor, accuracy: 0.02)
+        XCTAssertGreaterThan(
+            glyphPixels,
+            0,
+            "expected the bold \"A\" to render in the surface token somewhere inside the navy hexagon"
+        )
     }
 }
