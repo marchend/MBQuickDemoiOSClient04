@@ -1,0 +1,144 @@
+import XCTest
+import SwiftUI
+import UIKit
+
+/// Shared helpers for tests that need to assert what a SwiftUI view
+/// actually *renders*, rather than what constants it declares.
+///
+/// Comparing `SomeView.fillColor` to `Palette.navy` when `fillColor` is
+/// *defined* as `Palette.navy` is a tautology: it cannot fail, and it says
+/// nothing about `body`, which could be `.fill(Color.red)` and still pass.
+/// Rendering the real view to a bitmap and sampling a pixel closes both
+/// gaps — the assertion fails if the token is repointed *or* if `body`
+/// stops using it.
+///
+/// `ImageRenderer` (iOS 16+, our deployment target) renders offscreen with
+/// no `UIWindow` and no safe-area insets, so pixel coordinates are
+/// deterministic: (0, 0) is the top-left of the view's own bounds.
+
+/// A 1x RGBA bitmap of a rendered SwiftUI view.
+struct RenderedBitmap {
+    let width: Int
+    let height: Int
+    /// Row-major RGBA, 8 bits per component, alpha premultiplied last.
+    private let pixels: [UInt8]
+
+    /// sRGB components at a pixel, each 0...1, un-premultiplied.
+    struct Sample {
+        let red: CGFloat
+        let green: CGFloat
+        let blue: CGFloat
+        let alpha: CGFloat
+    }
+
+    init(cgImage: CGImage) {
+        let pixelWidth = cgImage.width
+        let pixelHeight = cgImage.height
+
+        var buffer = [UInt8](repeating: 0, count: pixelWidth * pixelHeight * 4)
+        buffer.withUnsafeMutableBytes { raw in
+            let context = CGContext(
+                data: raw.baseAddress,
+                width: pixelWidth,
+                height: pixelHeight,
+                bitsPerComponent: 8,
+                bytesPerRow: pixelWidth * 4,
+                space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            )
+            context?.draw(cgImage, in: CGRect(x: 0, y: 0, width: pixelWidth, height: pixelHeight))
+        }
+
+        width = pixelWidth
+        height = pixelHeight
+        pixels = buffer
+    }
+
+    func sample(atX x: Int, y: Int) -> Sample {
+        guard x >= 0, y >= 0, x < width, y < height else {
+            return Sample(red: 0, green: 0, blue: 0, alpha: 0)
+        }
+        let offset = (y * width + x) * 4
+        let alpha = CGFloat(pixels[offset + 3]) / 255
+        guard alpha > 0 else {
+            return Sample(red: 0, green: 0, blue: 0, alpha: 0)
+        }
+        // Stored premultiplied; divide back out so the components compare
+        // directly against the palette token's own components.
+        return Sample(
+            red: CGFloat(pixels[offset]) / 255 / alpha,
+            green: CGFloat(pixels[offset + 1]) / 255 / alpha,
+            blue: CGFloat(pixels[offset + 2]) / 255 / alpha,
+            alpha: alpha
+        )
+    }
+
+    /// How many fully-opaque pixels match `color` within `accuracy`.
+    func opaquePixelCount(matching color: Color, accuracy: CGFloat) -> Int {
+        let expected = components(of: color)
+        var count = 0
+        for y in 0..<height {
+            for x in 0..<width {
+                let pixel = sample(atX: x, y: y)
+                guard pixel.alpha > 0.99 else { continue }
+                if abs(pixel.red - expected.red) <= accuracy,
+                   abs(pixel.green - expected.green) <= accuracy,
+                   abs(pixel.blue - expected.blue) <= accuracy {
+                    count += 1
+                }
+            }
+        }
+        return count
+    }
+}
+
+/// Renders a SwiftUI view offscreen at 1x. Returns `nil` only if
+/// `ImageRenderer` could not produce an image at all.
+@MainActor
+func renderBitmap(_ view: some View) -> RenderedBitmap? {
+    let renderer = ImageRenderer(content: view)
+    renderer.scale = 1
+    guard let cgImage = renderer.cgImage else { return nil }
+    return RenderedBitmap(cgImage: cgImage)
+}
+
+/// sRGB components of a `Color`, via `UIColor`.
+func components(of color: Color) -> (red: CGFloat, green: CGFloat, blue: CGFloat, alpha: CGFloat) {
+    var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
+    UIColor(color).getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+    return (red, green, blue, alpha)
+}
+
+/// Pins a colour to an explicit hex value, the way `PaletteTests` does.
+/// Unlike comparing a constant to the token it is defined from, this fails
+/// if the constant is repointed at a different token.
+func assertColorMatchesHex(
+    _ color: Color,
+    hexRed: Int,
+    hexGreen: Int,
+    hexBlue: Int,
+    accuracy: CGFloat = 0.01,
+    file: StaticString = #filePath,
+    line: UInt = #line
+) {
+    let actual = components(of: color)
+    XCTAssertEqual(actual.red, CGFloat(hexRed) / 255, accuracy: accuracy, "red", file: file, line: line)
+    XCTAssertEqual(actual.green, CGFloat(hexGreen) / 255, accuracy: accuracy, "green", file: file, line: line)
+    XCTAssertEqual(actual.blue, CGFloat(hexBlue) / 255, accuracy: accuracy, "blue", file: file, line: line)
+}
+
+/// Asserts a rendered pixel is opaque and matches `expected`.
+func assertPixel(
+    _ pixel: RenderedBitmap.Sample,
+    matches expected: Color,
+    accuracy: CGFloat = 0.02,
+    _ message: String = "",
+    file: StaticString = #filePath,
+    line: UInt = #line
+) {
+    let want = components(of: expected)
+    XCTAssertEqual(pixel.alpha, 1, accuracy: 0.02, "alpha — \(message)", file: file, line: line)
+    XCTAssertEqual(pixel.red, want.red, accuracy: accuracy, "red — \(message)", file: file, line: line)
+    XCTAssertEqual(pixel.green, want.green, accuracy: accuracy, "green — \(message)", file: file, line: line)
+    XCTAssertEqual(pixel.blue, want.blue, accuracy: accuracy, "blue — \(message)", file: file, line: line)
+}
