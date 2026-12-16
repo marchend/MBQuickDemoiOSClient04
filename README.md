@@ -49,6 +49,25 @@ re-run `xcodegen generate`. Either way, no source file changes — the
 default lives in the committed `Config/Secrets.example.xcconfig`, and any
 value in `Config/Secrets.local.xcconfig` overrides it.
 
+## Generated contract types
+
+The wire types (`Account`, `Customer`, `HomeResponse`, `LoginRequest`,
+`LoginResponse`, `ModelErrorResponse`, `Transaction`) are generated from
+`contracts/acme-mock-backend-login-v1.openapi.yaml` into
+`Generated/acme-mock-backend-login-v1/`, compiled into the app target by
+`project.yml`. That tree is authoritative: never hand-edit it, and never
+add a parallel hand-rolled Codable for a type it already defines.
+
+That codegen run emitted only the `Models/` directory and not the client
+runtime (`Infrastructure/`), so the `JSONEncodable` protocol the generated
+models declare conformance to has no definition in-tree and they would not
+compile on their own. `Sources/Models/JSONEncodableSupport.swift` is a
+shim supplying only that missing runtime piece, deliberately placed
+outside `Generated/` rather than patched into it. **Re-running the
+generator with the runtime templates included makes that file deletable** —
+delete it at that point rather than keeping two definitions of the
+protocol.
+
 ## Run tests
 
 In Xcode: Product → Test (⌘U), or:
