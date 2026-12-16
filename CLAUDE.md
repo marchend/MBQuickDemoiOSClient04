@@ -50,12 +50,19 @@ Sources/
   App/                       AcmeBankApp.swift, ContentView.swift  (implemented in this PR)
   Resources/Assets.xcassets  app icon stub                            (implemented in this PR)
   MBQuickDemoiOSClient.entitlements, PrivacyInfo.xcprivacy             (implemented in this PR)
-  DesignSystem/              Palette.swift — 8 explicit colour tokens  (implemented in this PR)
-  Networking/                BankService protocol, URLSessionBankService, Models (deferred)
-  Session/                   in-memory Session (token, customerId, firstName)  (deferred)
+  DesignSystem/              Palette.swift — 8 explicit colour tokens  (implemented)
+  Models/                    LoginModels.swift, HomeModels.swift (date-only decoding),
+                             JSONEncodableSupport.swift — see Generated/ below (implemented)
+  Networking/                BankService protocol, URLSessionBankService        (implemented)
+  Session/                   SessionStore — in-memory token/customerId/firstName (implemented)
   Features/Login/            LoginView, LoginViewModel                         (deferred)
   Features/Landing/          LandingView, LandingViewModel                     (deferred)
-Tests/                       MBQuickDemoiOSClientTests.swift, PaletteTests.swift (implemented in this PR)
+Tests/                       MBQuickDemoiOSClientTests.swift, PaletteTests.swift,
+                             ModelDecodingTests.swift, BankServiceTests.swift   (implemented)
+Generated/acme-mock-backend-login-v1/
+                             Authoritative generated contract types (Account, Customer,
+                             HomeResponse, LoginRequest, LoginResponse, ModelErrorResponse,
+                             Transaction) — agent-immutable, compiled in via project.yml
 ```
 
 ## Planned architecture (from docs/bootstrap.md)
@@ -65,27 +72,28 @@ Tests/                       MBQuickDemoiOSClientTests.swift, PaletteTests.swift
   padlock, "acmebank.okta.com" label) — pixels only, not a WKWebView, not a
   real IdP (deferred — future PR)
 - `POST /api/login` and `GET /api/home` against the real mock backend via
-  `BankService` protocol + `URLSessionBankService` (deferred — future PR)
-- In-memory `Session` (token, customerId, firstName); "Keep me signed in"
-  is a visual toggle only; logout discards the token client-side, no
-  logout endpoint (deferred — future PR)
+  `BankService` protocol + `URLSessionBankService` (implemented); wiring
+  the screens to call them is still future work
+- In-memory `SessionStore` (token, customerId, firstName); "Keep me signed
+  in" is a visual toggle only; logout discards the token client-side, no
+  logout endpoint (store implemented; screens deferred — future PR)
 - Design system: fixed Palette (navy/white/greys only, money never
-  colored) — 8 explicit tokens (implemented in this PR); AcmeHexagon,
-  OktaMark, BrowserChromeStrip (deferred — future PR)
+  colored) — 8 explicit tokens (implemented); AcmeHexagon, OktaMark,
+  BrowserChromeStrip (deferred — future PR)
 - Base URL read from configuration via `Config/*.xcconfig`, never a source
   literal; plain-HTTP localhost allowed via a scoped ATS exception
-  (implemented in this PR)
-- Decoding: `postedDate` as date-only `yyyy-MM-dd`; money with true minus
-  sign (−), explicit +/− on transaction amounts (deferred — future PR)
-- Hello-World entry point + one compile/link smoke test (implemented in this PR)
+  (implemented)
+- Decoding: `postedDate` as date-only `yyyy-MM-dd` via `BankJSONCoding`
+  (implemented); signed-money display formatting (true minus sign,
+  explicit +/−) is a view-layer concern, still deferred
+- Hello-World entry point + one compile/link smoke test (implemented)
 
 ## Deferred work
 
-- Login screen (Okta-styled decoration) and Landing screen
-- `BankService` networking layer against the real mock backend
-- In-memory `Session` model
+- Login screen (Okta-styled decoration) and Landing screen, and wiring
+  them to `BankService`/`SessionStore`
 - AcmeHexagon, OktaMark, BrowserChromeStrip design-system components
-- Date-only / signed-money decoding and formatting
+- Signed-money display formatting (true minus sign, explicit +/−)
 - Logout flow, "Keep me signed in" visual toggle
 - Real-backend screenshot evidence workflow (§7/§8.4 demo gate)
 - Sign-up, password reset, profile editing, second customer

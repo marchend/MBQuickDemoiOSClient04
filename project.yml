@@ -7,7 +7,14 @@ targets:
   MBQuickDemoiOSClient:
     type: application
     platform: iOS
-    sources: [Sources]
+    sources:
+      - Sources
+      # Authoritative generated contract types for acme-mock-backend-login-v1
+      # (Account/Customer/HomeResponse/LoginRequest/LoginResponse/
+      # ModelErrorResponse/Transaction). Generated/ itself is agent-immutable
+      # — this just tells XcodeGen to compile those files into the app
+      # target alongside Sources/.
+      - Generated/acme-mock-backend-login-v1/OpenAPIClient/Classes/OpenAPIs/Models
     info:
       path: Config/Info.plist
     configFiles:
