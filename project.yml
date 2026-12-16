@@ -1,0 +1,46 @@
+name: MBQuickDemoiOSClient
+options:
+  bundleIdPrefix: com.acmebank
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  MBQuickDemoiOSClient:
+    type: application
+    platform: iOS
+    sources: [Sources]
+    settings:
+      base:
+        PRODUCT_NAME: MBQuickDemoiOSClient
+        PRODUCT_BUNDLE_IDENTIFIER: com.acmebank.mbquickdemoiosclient
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        CODE_SIGN_ENTITLEMENTS: Sources/MBQuickDemoiOSClient.entitlements
+        CODE_SIGNING_ALLOWED: "NO"
+        CODE_SIGNING_REQUIRED: "NO"
+        ENABLE_USER_SCRIPT_SANDBOXING: "NO"
+      configs:
+        debug:
+          ENABLE_TESTABILITY: YES
+  MBQuickDemoiOSClientTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    settings:
+      base:
+        PRODUCT_NAME: MBQuickDemoiOSClientTests
+        SWIFT_VERSION: "5.0"
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/MBQuickDemoiOSClient.app/MBQuickDemoiOSClient"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+    dependencies:
+      - target: MBQuickDemoiOSClient
+schemes:
+  MBQuickDemoiOSClient:
+    build:
+      targets: { MBQuickDemoiOSClient: all }
+    test:
+      targets: [MBQuickDemoiOSClientTests]
+      parallelizable: false
