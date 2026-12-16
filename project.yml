@@ -8,16 +8,17 @@ targets:
     type: application
     platform: iOS
     sources: [Sources]
+    info:
+      path: Config/Info.plist
+    configFiles:
+      Debug: Config/Secrets.example.xcconfig
+      Release: Config/Secrets.example.xcconfig
     settings:
       base:
         PRODUCT_NAME: MBQuickDemoiOSClient
         PRODUCT_BUNDLE_IDENTIFIER: com.acmebank.mbquickdemoiosclient
-        SWIFT_VERSION: "5.0"
+        SWIFT_VERSION: "5.9"
         TARGETED_DEVICE_FAMILY: "1"
-        GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_UILaunchScreen_Generation: YES
-        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
-        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
         CODE_SIGN_ENTITLEMENTS: Sources/MBQuickDemoiOSClient.entitlements
         CODE_SIGNING_ALLOWED: "NO"
         CODE_SIGNING_REQUIRED: "NO"
@@ -32,7 +33,7 @@ targets:
     settings:
       base:
         PRODUCT_NAME: MBQuickDemoiOSClientTests
-        SWIFT_VERSION: "5.0"
+        SWIFT_VERSION: "5.9"
         TEST_HOST: "$(BUILT_PRODUCTS_DIR)/MBQuickDemoiOSClient.app/MBQuickDemoiOSClient"
         BUNDLE_LOADER: "$(TEST_HOST)"
     dependencies:
