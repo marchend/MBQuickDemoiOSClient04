@@ -1,15 +1,20 @@
 import SwiftUI
 
-/// Entry point. The real app will swap between Login and Landing screens
-/// here (see docs/bootstrap.md) — those screens are future work; this PR
-/// only ships the scaffold (XcodeGen project, base-URL config, palette
-/// tokens) and a placeholder root view that proves the toolchain works
-/// end to end.
+/// Entry point.
+///
+/// The app launches straight into `LoginView` — the first screen the
+/// customer (and the steering committee) sees. The Hello-World
+/// `ContentView` the bootstrap PR shipped has been deleted rather than
+/// left beside it: two roots would mean the placeholder stayed the live
+/// one.
+///
+/// Swapping Login <-> Landing once sign-in succeeds is MBQDM04-9/-10's
+/// work; there is no navigation here yet, by design.
 @main
 struct AcmeBankApp: App {
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            LoginView()
         }
     }
 }
