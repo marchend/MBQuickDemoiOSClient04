@@ -17,6 +17,16 @@ targets:
       - Generated/acme-mock-backend-login-v1/OpenAPIClient/Classes/OpenAPIs/Models
     info:
       path: Config/Info.plist
+      # XcodeGen OWNS Config/Info.plist and rewrites it on every run, so a
+      # key hand-added to that file is silently discarded. Declare it here.
+      properties:
+        # Without a launch screen iOS runs the app letterboxed in a legacy
+        # 480pt window — black bars top and bottom, no safe-area insets —
+        # and the ~560pt §4.1 Login column cannot fit, cutting off
+        # `Keep me signed in` and `Sign in`. An empty dict is the modern
+        # (iOS 14+) declaration and is all a plain-colour launch needs.
+        # Pinned by FullScreenWindowTests.
+        UILaunchScreen: {}
     configFiles:
       Debug: Config/Secrets.example.xcconfig
       Release: Config/Secrets.example.xcconfig
@@ -41,6 +51,12 @@ targets:
       base:
         PRODUCT_NAME: MBQuickDemoiOSClientTests
         SWIFT_VERSION: "5.9"
+        # The test bundle ships no Info.plist of its own; without this the
+        # whole scheme fails to sign with "the target does not have an
+        # Info.plist file". Scoped to this target on purpose — setting it
+        # globally regenerates the APP's plist too and silently drops
+        # UILaunchScreen, which is the very thing FullScreenWindowTests pins.
+        GENERATE_INFOPLIST_FILE: "YES"
         TEST_HOST: "$(BUILT_PRODUCTS_DIR)/MBQuickDemoiOSClient.app/MBQuickDemoiOSClient"
         BUNDLE_LOADER: "$(TEST_HOST)"
     dependencies:
