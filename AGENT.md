@@ -58,7 +58,8 @@ Sources/
   Features/Login/            LoginView, LoginViewModel                         (deferred)
   Features/Landing/          LandingView, LandingViewModel                     (deferred)
 Tests/                       MBQuickDemoiOSClientTests.swift, PaletteTests.swift,
-                             ModelDecodingTests.swift, BankServiceTests.swift   (implemented)
+                             ModelDecodingTests.swift, BankServiceTests.swift,
+                             SessionStoreTests.swift                            (implemented)
 Generated/acme-mock-backend-login-v1/
                              Authoritative generated contract types (Account, Customer,
                              HomeResponse, LoginRequest, LoginResponse, ModelErrorResponse,

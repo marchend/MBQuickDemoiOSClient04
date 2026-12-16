@@ -40,8 +40,10 @@ enum BankJSONCoding {
         return decoder
     }
 
-    /// Encoder matching `makeDecoder()`'s date strategy, kept symmetric for
-    /// any future request body that carries a date-only field.
+    /// Encoder used for every `BankService` request body (today just
+    /// `LoginRequest`), matching `makeDecoder()`'s date strategy so a
+    /// date-only field encodes exactly as it decodes — one place where the
+    /// strategy lives, rather than a bare `JSONEncoder` per call site.
     static func makeEncoder() -> JSONEncoder {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .formatted(dateOnlyFormatter)

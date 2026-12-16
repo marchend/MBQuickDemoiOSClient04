@@ -32,14 +32,44 @@ final class URLSessionBankService: BankService {
     /// requirement (§5 / §6).
     static func configuredBaseURL() -> URL {
         guard
-            let raw = Bundle.main.object(forInfoDictionaryKey: "API_BASE_URL") as? String,
-            let url = URL(string: raw)
+            let url = validatedBaseURL(from: Bundle.main.object(forInfoDictionaryKey: "API_BASE_URL") as? String)
         else {
             preconditionFailure(
-                "API_BASE_URL is missing or not a valid URL in Info.plist. "
+                "API_BASE_URL is missing, empty, or not an absolute http(s) URL in Info.plist. "
+                + "A bare `//` starts a comment in xcconfig, so `API_BASE_URL = http://host` "
+                + "silently truncates to `http:` unless the `://` is written `:/$()/`. "
                 + "Check Config/Secrets.local.xcconfig / Config/Secrets.example.xcconfig "
                 + "and re-run `xcodegen generate`."
             )
+        }
+        return url
+    }
+
+    /// Validates a raw `API_BASE_URL` value, returning `nil` when it cannot
+    /// serve as a request base. `URL(string:)` alone is too weak a gate
+    /// here: `Config/Secrets.example.xcconfig` documents that a bare `//`
+    /// starts a comment in xcconfig, so `API_BASE_URL = http://localhost:3000`
+    /// written without the `:/$()/` trick truncates to `http:` — which
+    /// `URL(string:)` happily accepts, so the loud failure above would never
+    /// fire and every request would instead fail later with an opaque
+    /// bad-URL error pointing nowhere near the xcconfig. Requiring an
+    /// http(s) scheme *and* a non-empty host catches that truncation, and
+    /// the empty-string case catches a config file that was never applied.
+    ///
+    /// Separate from `configuredBaseURL()` (and not `private`) so the rule
+    /// is directly testable without a `Bundle.main` or a trap — see
+    /// `Tests/BankServiceTests.swift`.
+    static func validatedBaseURL(from raw: String?) -> URL? {
+        guard
+            let trimmed = raw?.trimmingCharacters(in: .whitespacesAndNewlines),
+            !trimmed.isEmpty,
+            let url = URL(string: trimmed),
+            let scheme = url.scheme?.lowercased(),
+            scheme == "http" || scheme == "https",
+            let host = url.host,
+            !host.isEmpty
+        else {
+            return nil
         }
         return url
     }
@@ -48,7 +78,8 @@ final class URLSessionBankService: BankService {
         var request = URLRequest(url: baseURL.appendingPathComponent("api/login"))
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.httpBody = try JSONEncoder().encode(LoginRequest(username: username, password: password))
+        request.httpBody = try BankJSONCoding.makeEncoder()
+            .encode(LoginRequest(username: username, password: password))
 
         let (data, response) = try await session.data(for: request)
         try Self.validate(response: response, data: data)
@@ -70,7 +101,7 @@ final class URLSessionBankService: BankService {
             throw BankServiceError.invalidResponse
         }
         guard (200..<300).contains(httpResponse.statusCode) else {
-            let message = try? JSONDecoder().decode(ModelErrorResponse.self, from: data).error
+            let message = try? BankJSONCoding.makeDecoder().decode(ModelErrorResponse.self, from: data).error
             throw BankServiceError.server(statusCode: httpResponse.statusCode, message: message)
         }
     }
