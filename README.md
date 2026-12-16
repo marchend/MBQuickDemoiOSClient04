@@ -28,8 +28,10 @@ xcodegen generate
 open MBQuickDemoiOSClient.xcodeproj
 ```
 
-Run the app from Xcode (⌘R). It launches to a single screen showing
-"MBQuickDemoiOSClient".
+Run the app from Xcode (⌘R). It launches straight to the Landing screen
+(static fixture data — no network call yet, no Log Out action yet). The
+Login screen doesn't exist yet, so `ContentView` shows Landing directly
+until the companion story adds Login and the real Login ↔ Landing swap.
 
 ## Configuring the base URL
 
