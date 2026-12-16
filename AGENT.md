@@ -50,7 +50,9 @@ Sources/
   App/                       AcmeBankApp.swift, ContentView.swift  (implemented in this PR)
   Resources/Assets.xcassets  app icon stub                            (implemented in this PR)
   MBQuickDemoiOSClient.entitlements, PrivacyInfo.xcprivacy             (implemented in this PR)
-  DesignSystem/              Palette.swift — 8 explicit colour tokens  (implemented)
+  DesignSystem/              Palette.swift — 8 explicit colour tokens; AcmeHexagon.swift,
+                             OktaMark.swift, BrowserChromeStrip.swift — reusable, size-
+                             parameterized, pure-vector brand components (implemented)
   Models/                    LoginModels.swift, HomeModels.swift (date-only decoding),
                              JSONEncodableSupport.swift — see Generated/ below (implemented)
   Networking/                BankService protocol, URLSessionBankService        (implemented)
@@ -79,8 +81,10 @@ Generated/acme-mock-backend-login-v1/
   in" is a visual toggle only; logout discards the token client-side, no
   logout endpoint (store implemented; screens deferred — future PR)
 - Design system: fixed Palette (navy/white/greys only, money never
-  colored) — 8 explicit tokens (implemented); AcmeHexagon, OktaMark,
-  BrowserChromeStrip (deferred — future PR)
+  colored) — 8 explicit tokens; AcmeHexagon, OktaMark, BrowserChromeStrip
+  — reusable, size-parameterized, pure-vector components, no image assets
+  (implemented); wiring them into the Login/Landing screens is still
+  future work
 - Base URL read from configuration via `Config/*.xcconfig`, never a source
   literal; plain-HTTP localhost allowed via a scoped ATS exception
   (implemented)
@@ -93,7 +97,6 @@ Generated/acme-mock-backend-login-v1/
 
 - Login screen (Okta-styled decoration) and Landing screen, and wiring
   them to `BankService`/`SessionStore`
-- AcmeHexagon, OktaMark, BrowserChromeStrip design-system components
 - Signed-money display formatting (true minus sign, explicit +/−)
 - Logout flow, "Keep me signed in" visual toggle
 - Real-backend screenshot evidence workflow (§7/§8.4 demo gate)
