@@ -1,6 +1,7 @@
 import XCTest
 import SwiftUI
 import UIKit
+@testable import MBQuickDemoiOSClient
 
 /// Shared helpers for tests that need to assert what a SwiftUI view
 /// actually *renders*, rather than what constants it declares.
@@ -71,6 +72,36 @@ struct RenderedBitmap {
             blue: CGFloat(pixels[offset + 2]) / 255 / alpha,
             alpha: alpha
         )
+    }
+
+    /// The opaque pixel with the largest RGB spread (max component −
+    /// min component), together with that spread.
+    ///
+    /// Every colour this app is allowed to paint outside the pill's tick
+    /// is navy, white or a grey: `navy #16223C` has the widest spread at
+    /// ~0.15, and every antialiased blend *between* two of those tokens
+    /// is narrower still. Anything chromatic — a `.foregroundColor(.red)`
+    /// on a negative balance, or `pillTickGreen #6FCF97` (spread ~0.38)
+    /// leaking somewhere it does not belong — sits far above that.
+    ///
+    /// This is how "money is never coloured" (docs/bootstrap.md
+    /// "Palette", AC9/AC10) can be asserted against a *rendered* `body`
+    /// rather than against a constant that is defined from the token it
+    /// is compared to.
+    func mostChromaticOpaquePixel() -> (x: Int, y: Int, sample: Sample, chroma: CGFloat)? {
+        var worst: (x: Int, y: Int, sample: Sample, chroma: CGFloat)?
+        for y in 0..<height {
+            for x in 0..<width {
+                let pixel = sample(atX: x, y: y)
+                guard pixel.alpha > 0.99 else { continue }
+                let chroma = max(pixel.red, pixel.green, pixel.blue)
+                    - min(pixel.red, pixel.green, pixel.blue)
+                if chroma > (worst?.chroma ?? -1) {
+                    worst = (x, y, pixel, chroma)
+                }
+            }
+        }
+        return worst
     }
 
     /// How many fully-opaque pixels match `color` within `accuracy`.
@@ -182,6 +213,27 @@ func firstRow(
     }
     return nil
 }
+
+/// The 8 brief-mandated palette tokens (docs/bootstrap.md "Palette",
+/// pinned to their hexes by `Tests/PaletteTests.swift`) — the only
+/// colours anything in this app may render. Shared so no test file keeps
+/// a second copy that can drift from this one.
+let allowedPaletteTokens: [(name: String, color: Color)] = [
+    ("navy", Palette.navy),
+    ("background", Palette.background),
+    ("surface", Palette.surface),
+    ("textPrimary", Palette.textPrimary),
+    ("textSecondary", Palette.textSecondary),
+    ("border", Palette.border),
+    ("placeholderGrey", Palette.placeholderGrey),
+    ("pillTickGreen", Palette.pillTickGreen),
+]
+
+/// The widest RGB spread any navy/white/grey token or antialiased blend
+/// between two of them can produce (`navy` itself, ~0.15), plus margin.
+/// A rendered pixel above this is chromatic: it cannot have come from the
+/// greyscale half of the palette. See `mostChromaticOpaquePixel()`.
+let maxGreyscalePaletteChroma: CGFloat = 0.25
 
 /// sRGB components of a `Color`, via `UIColor`.
 func components(of color: Color) -> (red: CGFloat, green: CGFloat, blue: CGFloat, alpha: CGFloat) {

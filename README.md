@@ -29,11 +29,14 @@ xcodegen generate
 open MBQuickDemoiOSClient.xcodeproj
 ```
 
-Run the app from Xcode (⌘R). It launches into the Login screen: the drawn
-browser-chrome strip, the Acme hexagon, the username and password fields,
-the square "Keep me signed in" checkbox and the `Sign in` button. The
-button stays inert — and says why — until both fields have content.
-Signing in does not call the service yet; that is the follow-on story.
+Run the app from Xcode (⌘R). It launches straight to the Landing screen
+(static fixture data — no network call yet, no Log Out action yet). The
+Login screen exists — the drawn browser-chrome strip, the Acme hexagon,
+the username and password fields, the square "Keep me signed in" checkbox
+and the `Sign in` button, which stays inert, and says why, until both
+fields have content — but `ContentView` still shows Landing directly,
+since Login isn't wired to `POST /api/login` yet and the real Login ↔
+Landing swap is a follow-on story.
 
 ## Configuring the base URL
 
