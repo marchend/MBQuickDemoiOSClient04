@@ -79,17 +79,23 @@ final class CurrencyFormattingTests: XCTestCase {
         XCTAssertFalse(result.contains("available"))
     }
 
-    // MARK: - moneyTextColor: identical regardless of sign (AC9)
+    // MARK: - moneyTextColor: the one money color (AC9)
 
-    func test_moneyTextColor_isIdenticalForPositiveAndNegativeAmounts() {
-        let positive = components(of: CurrencyFormatting.moneyTextColor(for: 2750.00))
-        let negative = components(of: CurrencyFormatting.moneyTextColor(for: -148.22))
-
-        XCTAssertEqual(positive.red, negative.red, accuracy: 0.001)
-        XCTAssertEqual(positive.green, negative.green, accuracy: 0.001)
-        XCTAssertEqual(positive.blue, negative.blue, accuracy: 0.001)
-    }
-
+    // `moneyTextColor(for:)` ignores its parameter, so asserting that it
+    // returns the same color for `+2750` and `−148.22` cannot fail by
+    // construction — exactly the tautology `Tests/ViewRenderingTestSupport.swift`'s
+    // header warns about. It also leaves the real gap open: the rule can
+    // only break in `AccountsSectionView.row(for:)` /
+    // `RecentTransactionsSectionView.row(for:)`, where a
+    // `.foregroundColor(.red)` on a negative amount would pass every
+    // constant-level assertion. That is now covered where it can actually
+    // fail — against the rendered section bodies, in
+    // `LandingScreenStructureTests.test_renderedAccountsSection_…` /
+    // `…_renderedTransactionsSection_…`, with a sign-colored negative
+    // control proving those probes can see a violation.
+    //
+    // What is worth pinning here is the literal hex: this fails if the
+    // constant is ever repointed at a different Palette token.
     func test_moneyTextColor_isTheTextPrimaryHex() {
         assertColorMatchesHex(
             CurrencyFormatting.moneyTextColor(for: 0),

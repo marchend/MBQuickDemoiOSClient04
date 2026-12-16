@@ -7,7 +7,13 @@ import SwiftUI
 /// story ("[iOS] Load the Landing screen from GET /api/home and implement
 /// Log out") — there is no `Button`/`.onTapGesture` here.
 struct LogOutBarView: View {
-    static let labelText = "Log Out"
+    /// Sentence case, exactly as the ticket backticks it (`Log out`) and
+    /// as docs/bootstrap.md writes it in prose ("log out to empty
+    /// fields"). Nothing in the spec spells it "Log Out" — this is one of
+    /// the literal strings the committee reads on the §8.4 demo screen,
+    /// so it is pinned character-for-character by
+    /// `LandingScreenStructureTests.test_logOutBarView_labelText_isDrawnCharacterForCharacter`.
+    static let labelText = "Log out"
     static let labelColor = Palette.navy
     static let backgroundColor = Palette.surface
     static let topBorderColor = Palette.border

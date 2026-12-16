@@ -34,6 +34,14 @@ extension LandingViewModel {
     /// sample data. Used by this story's `LandingView` and its
     /// `#Preview`s, and asserted against literally in
     /// `Tests/LandingViewModelFixtureTests.swift`.
+    ///
+    /// SCAFFOLDING(MBQDM04-9): this type compiles into the **app** target,
+    /// not the test target, so the shipped demo binary carries hard-coded
+    /// customer data — which satisfies none of docs/bootstrap.md §7 ("real
+    /// data over the wire"). The story that replaces
+    /// `ContentView`'s direct presentation with the real Login <-> Landing
+    /// swap deletes this accessor and `HomeResponse.landingFixture` below;
+    /// any fixture still needed after that belongs in `Tests/`.
     static var preview: LandingViewModel { LandingViewModel(summary: .landingFixture) }
 }
 
@@ -43,6 +51,11 @@ extension HomeResponse {
     /// `contracts/acme-mock-backend-login-v1.openapi.yaml` rather than
     /// invented — customer `cust-1002`, 4 accounts (`acct-11`..`acct-14`),
     /// 5 transactions (`txn-105`..`txn-101`, most-recent-first).
+    ///
+    /// SCAFFOLDING(MBQDM04-9): ships in the **app** target. Removed by the
+    /// same story that removes `LandingViewModel.preview` and
+    /// `ContentView`'s direct `LandingView` presentation, once the Landing
+    /// screen's data arrives from a live `GET /api/home` call.
     static let landingFixture = HomeResponse(
         customer: Customer(
             customerId: "cust-1002",
