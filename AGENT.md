@@ -54,14 +54,27 @@ Sources/
                              OktaMark.swift, BrowserChromeStrip.swift — reusable, size-
                              parameterized, pure-vector brand components (implemented)
   Models/                    LoginModels.swift, HomeModels.swift (date-only decoding),
-                             JSONEncodableSupport.swift — see Generated/ below (implemented)
+                             JSONEncodableSupport.swift, AccountType.swift (AccountType =
+                             Account.ModelType + displayName), CustomerDisplay.swift
+                             (Customer fullName/initials/oktaPillText) — see Generated/
+                             below (implemented)
+  Formatting/                CurrencyFormatting.swift (true minus sign, explicit +/−,
+                             masked account numbers, credit "available" line, sign-
+                             independent moneyTextColor), DateFormatting.swift (UTC-pinned
+                             date-only display)                                (implemented)
   Networking/                BankService protocol, URLSessionBankService        (implemented)
   Session/                   SessionStore — in-memory token/customerId/firstName (implemented)
   Features/Login/            LoginView, LoginViewModel                         (deferred)
-  Features/Landing/          LandingView, LandingViewModel                     (deferred)
+  Features/Landing/          LandingView, LandingViewModel, BrandBarView, SignedInCardView,
+                             AccountsSectionView, RecentTransactionsSectionView,
+                             LogOutBarView — static fixture-backed screen, no networking,
+                             no Log Out action yet                             (implemented)
 Tests/                       MBQuickDemoiOSClientTests.swift, PaletteTests.swift,
                              ModelDecodingTests.swift, BankServiceTests.swift,
-                             SessionStoreTests.swift                            (implemented)
+                             SessionStoreTests.swift, AccountTypeTests.swift,
+                             CurrencyFormattingTests.swift, DateFormattingTests.swift,
+                             LandingViewModelFixtureTests.swift,
+                             LandingScreenStructureTests.swift                  (implemented)
 Generated/acme-mock-backend-login-v1/
                              Authoritative generated contract types (Account, Customer,
                              HomeResponse, LoginRequest, LoginResponse, ModelErrorResponse,
@@ -90,14 +103,21 @@ Generated/acme-mock-backend-login-v1/
   (implemented)
 - Decoding: `postedDate` as date-only `yyyy-MM-dd` via `BankJSONCoding`
   (implemented); signed-money display formatting (true minus sign,
-  explicit +/−) is a view-layer concern, still deferred
+  explicit +/−, never colored by sign) is implemented in
+  `CurrencyFormatting`/`DateFormatting` and used throughout the Landing
+  screen
+- Landing screen renders from a static fixture (`HomeResponse.landingFixture`)
+  via `LandingViewModel` — no network call, no Log Out action yet
+  (implemented). `ContentView` presents it directly, since the Login
+  screen doesn't exist yet — replaced once Login and the real Login ↔
+  Landing swap land
 - Hello-World entry point + one compile/link smoke test (implemented)
 
 ## Deferred work
 
-- Login screen (Okta-styled decoration) and Landing screen, and wiring
-  them to `BankService`/`SessionStore`
-- Signed-money display formatting (true minus sign, explicit +/−)
+- Login screen (Okta-styled decoration), the real Login ↔ Landing root
+  swap, and wiring the Landing screen to `BankService`/`SessionStore`
+  (live `GET /api/home` fetch, Log Out action)
 - Logout flow, "Keep me signed in" visual toggle
 - Real-backend screenshot evidence workflow (§7/§8.4 demo gate)
 - Sign-up, password reset, profile editing, second customer
