@@ -1,0 +1,42 @@
+name: iOS — Build & Test
+
+# Materialises the XcodeGen project and builds + tests it on a macOS
+# runner. This is the real build/test gate for the iOS stack — the
+# generic ci.yml workflow intentionally skips mobile stacks.
+
+on:
+  pull_request:
+    branches: ['develop']
+  push:
+    branches: ['develop']
+  workflow_dispatch:
+
+concurrency:
+  group: ios-build-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: build + test
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build + Test
+        run: |
+          set -euo pipefail
+          xcodebuild test \
+            -project MBQuickDemoiOSClient.xcodeproj \
+            -scheme MBQuickDemoiOSClient \
+            -destination 'platform=iOS Simulator,name=iPhone 15' \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
