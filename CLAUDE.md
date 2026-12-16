@@ -47,7 +47,7 @@ Config/
   Secrets.example.xcconfig    committed default API_BASE_URL; #include?s local override
   Secrets.local.xcconfig      gitignored — real/override API_BASE_URL (not committed)
 Sources/
-  App/                       AcmeBankApp.swift, ContentView.swift  (implemented in this PR)
+  App/                       AcmeBankApp.swift — launches into LoginView  (implemented)
   Resources/Assets.xcassets  app icon stub                            (implemented in this PR)
   MBQuickDemoiOSClient.entitlements, PrivacyInfo.xcprivacy             (implemented in this PR)
   DesignSystem/              Palette.swift — 8 explicit colour tokens; AcmeHexagon.swift,
@@ -57,11 +57,18 @@ Sources/
                              JSONEncodableSupport.swift — see Generated/ below (implemented)
   Networking/                BankService protocol, URLSessionBankService        (implemented)
   Session/                   SessionStore — in-memory token/customerId/firstName (implemented)
-  Features/Login/            LoginView, LoginViewModel                         (deferred)
+  Features/Login/            LoginView, LoginViewModel + Components/ (FieldLabel,
+                             UsernameField, PasswordField, KeepSignedInCheckbox,
+                             SignInButton, LoginFooter) — layout and field states
+                             (implemented); POST /api/login still future work
   Features/Landing/          LandingView, LandingViewModel                     (deferred)
 Tests/                       MBQuickDemoiOSClientTests.swift, PaletteTests.swift,
                              ModelDecodingTests.swift, BankServiceTests.swift,
-                             SessionStoreTests.swift                            (implemented)
+                             SessionStoreTests.swift, LoginViewModelTests.swift,
+                             LoginViewTests.swift, LoginFieldComponentsTests.swift,
+                             ViewRenderingTestSupport.swift                    (implemented)
+.mothership/journeys/        login-screen.json — product-verification journey that
+                             drives the running app and screenshots the Login screen
 Generated/acme-mock-backend-login-v1/
                              Authoritative generated contract types (Account, Customer,
                              HomeResponse, LoginRequest, LoginResponse, ModelErrorResponse,
@@ -70,21 +77,25 @@ Generated/acme-mock-backend-login-v1/
 
 ## Planned architecture (from docs/bootstrap.md)
 
-- Root view swaps Login <-> Landing, no navigation stack (deferred — future PR)
+- The app launches into `LoginView`; swapping Login <-> Landing once
+  sign-in succeeds, with no navigation stack, is still future work
 - Login screen: drawn Okta-page-style decoration (browser chrome strip,
   padlock, "acmebank.okta.com" label) — pixels only, not a WKWebView, not a
-  real IdP (deferred — future PR)
+  real IdP (implemented). The username placeholder is explicitly `#8A8F98`,
+  and `Sign in` stays inert — with a hint saying why — until both fields
+  have content
 - `POST /api/login` and `GET /api/home` against the real mock backend via
   `BankService` protocol + `URLSessionBankService` (implemented); wiring
   the screens to call them is still future work
 - In-memory `SessionStore` (token, customerId, firstName); "Keep me signed
-  in" is a visual toggle only; logout discards the token client-side, no
-  logout endpoint (store implemented; screens deferred — future PR)
+  in" is a visual toggle only (implemented on Login — it persists nothing);
+  logout discards the token client-side, no logout endpoint (store
+  implemented; Landing screen deferred — future PR)
 - Design system: fixed Palette (navy/white/greys only, money never
   colored) — 8 explicit tokens; AcmeHexagon, OktaMark, BrowserChromeStrip
   — reusable, size-parameterized, pure-vector components, no image assets
-  (implemented); wiring them into the Login/Landing screens is still
-  future work
+  (implemented, and wired into the Login screen); the Landing screen is
+  still future work
 - Base URL read from configuration via `Config/*.xcconfig`, never a source
   literal; plain-HTTP localhost allowed via a scoped ATS exception
   (implemented)
@@ -95,10 +106,11 @@ Generated/acme-mock-backend-login-v1/
 
 ## Deferred work
 
-- Login screen (Okta-styled decoration) and Landing screen, and wiring
-  them to `BankService`/`SessionStore`
+- Wiring Login to `POST /api/login` (spinner, wrong-credentials and
+  unreachable-server messages, the move to Landing)
+- Landing screen and its `GET /api/home` call
 - Signed-money display formatting (true minus sign, explicit +/−)
-- Logout flow, "Keep me signed in" visual toggle
+- Logout flow
 - Real-backend screenshot evidence workflow (§7/§8.4 demo gate)
 - Sign-up, password reset, profile editing, second customer
 - Account/transaction detail, transfers, payments, pull-to-refresh, search,

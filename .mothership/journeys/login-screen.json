@@ -1,0 +1,27 @@
+{
+  "name": "login-screen",
+  "demonstrates": "The Login screen the app launches into: the drawn browser-chrome strip (padlock, acmebank.okta.com, the okta mark), the navy Acme hexagon, the Acme Bank / Sign in to your account headings, the username field with its grey #8A8F98 placeholder, the masked password field with its eye toggle, the dimmed-and-inert Sign in button, the square Keep me signed in checkbox toggling on tap, and the Secured by okta footer pinned to the bottom.",
+  "stories": ["MBQDM04-8", "MBQDM04-21"],
+  "steps": [
+    {
+      "action": "wait",
+      "seconds": 3
+    },
+    {
+      "action": "assert_running"
+    },
+    {
+      "action": "screenshot",
+      "label": "login-screen-at-launch-empty-fields"
+    },
+    {
+      "action": "navigate",
+      "target": "the small square checkbox immediately to the left of the text 'Keep me signed in', below the password field",
+      "expect": "the same Acme Bank login screen, with the square Keep me signed in checkbox now filled navy and carrying a white tick instead of being an empty white square"
+    },
+    {
+      "action": "screenshot",
+      "label": "keep-me-signed-in-checked"
+    }
+  ]
+}

@@ -10,9 +10,10 @@ See [CLAUDE.md](CLAUDE.md) / [AGENT.md](AGENT.md) for project context, and
 
 The customer-facing iOS client of Acme Bank's Mobile Sign-In & Accounts
 Overview demo slice (native SwiftUI, two screens: Login and Landing — see
-`docs/bootstrap.md`). This PR ships the app scaffold: the XcodeGen project,
-a configurable base URL, and the fixed colour palette. The Login/Landing
-screens and networking layer are future work.
+`docs/bootstrap.md`). It currently ships the app scaffold (XcodeGen
+project, configurable base URL, fixed colour palette), the networking and
+session layers, and the **Login screen** — its layout and field states.
+Wiring Login to `POST /api/login` and the Landing screen are future work.
 
 ## Run locally
 
@@ -28,8 +29,11 @@ xcodegen generate
 open MBQuickDemoiOSClient.xcodeproj
 ```
 
-Run the app from Xcode (⌘R). It launches to a single screen showing
-"MBQuickDemoiOSClient".
+Run the app from Xcode (⌘R). It launches into the Login screen: the drawn
+browser-chrome strip, the Acme hexagon, the username and password fields,
+the square "Keep me signed in" checkbox and the `Sign in` button. The
+button stays inert — and says why — until both fields have content.
+Signing in does not call the service yet; that is the follow-on story.
 
 ## Configuring the base URL
 

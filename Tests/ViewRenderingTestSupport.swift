@@ -102,6 +102,87 @@ func renderBitmap(_ view: some View) -> RenderedBitmap? {
     return RenderedBitmap(cgImage: cgImage)
 }
 
+/// Renders a SwiftUI view at 1x through a real `UIHostingController` in a
+/// `UIWindow`, so UIKit-backed controls draw themselves.
+///
+/// `ImageRenderer` cannot flatten a `TextField` / `SecureField`: it logs
+/// `Unable to render flattened version of
+/// PlatformViewRepresentableAdaptor<PlatformTextFieldAdaptor>` and paints
+/// an amber diagnostic rectangle (#FFCC00) in the control's place — a
+/// colour the app itself never draws, and, worse, a blank where the
+/// field's *own* drawing should be. A palette audit run over that bitmap
+/// is doubly wrong: it reports a hue the device never shows, and it could
+/// never have caught the regression it exists for (a system-tinted
+/// placeholder or caret drawn by `UITextField` on iOS 26), because no
+/// UIKit drawing reaches the image at all.
+///
+/// Going through a hosting controller renders the real view hierarchy, so
+/// what is sampled is what the device draws. `layer.render(in:)` rather
+/// than `drawHierarchy(in:afterScreenUpdates:)`: it does not depend on the
+/// window ever becoming visible on screen, which keeps the result the same
+/// on every machine instead of occasionally blank.
+@MainActor
+func renderBitmapInWindow(_ view: some View, size: CGSize) -> RenderedBitmap? {
+    let host = UIHostingController(rootView: view.frame(width: size.width, height: size.height))
+    // Deterministic pixel coordinates, the same contract `ImageRenderer`
+    // gives: (0, 0) is the top-left of the view's own bounds. Without this
+    // the hosted view inherits whatever safe-area insets the simulator
+    // device has, so a screen that pins content to its top edge would be
+    // sampled 47-59pt too high on one device and not another.
+    if #available(iOS 16.4, *) {
+        host.safeAreaRegions = []
+    }
+    host.view.frame = CGRect(origin: .zero, size: size)
+    host.view.backgroundColor = .clear
+
+    let window = UIWindow(frame: CGRect(origin: .zero, size: size))
+    window.backgroundColor = .clear
+    window.rootViewController = host
+    window.makeKeyAndVisible()
+    defer {
+        window.isHidden = true
+        window.rootViewController = nil
+    }
+
+    host.view.setNeedsLayout()
+    host.view.layoutIfNeeded()
+    CATransaction.flush()
+
+    let format = UIGraphicsImageRendererFormat.preferred()
+    format.scale = 1
+    format.opaque = false
+
+    let image = UIGraphicsImageRenderer(size: size, format: format).image { context in
+        host.view.layer.render(in: context.cgContext)
+    }
+    guard let cgImage = image.cgImage else { return nil }
+    return RenderedBitmap(cgImage: cgImage)
+}
+
+/// The first row, scanning down column `x`, whose pixel matches `color`.
+///
+/// Turns "the top edge is not white" into "the white bar starts at y=59",
+/// which is the difference between a failure you can act on and one you
+/// have to re-derive by hand.
+func firstRow(
+    matching color: Color,
+    atX x: Int,
+    in bitmap: RenderedBitmap,
+    accuracy: CGFloat = 0.02
+) -> Int? {
+    let expected = components(of: color)
+    for y in 0..<bitmap.height {
+        let pixel = bitmap.sample(atX: x, y: y)
+        guard pixel.alpha > 0.99 else { continue }
+        if abs(pixel.red - expected.red) <= accuracy,
+           abs(pixel.green - expected.green) <= accuracy,
+           abs(pixel.blue - expected.blue) <= accuracy {
+            return y
+        }
+    }
+    return nil
+}
+
 /// sRGB components of a `Color`, via `UIColor`.
 func components(of color: Color) -> (red: CGFloat, green: CGFloat, blue: CGFloat, alpha: CGFloat) {
     var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
